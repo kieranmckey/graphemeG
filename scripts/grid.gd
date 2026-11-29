@@ -156,14 +156,21 @@ func _candidate_tiles(world_pos: Vector2, grapheme: Grapheme) -> Array:
 
 # -- Model-solution check --------------------------------------------------
 
-## True if the placed piece's origin and rotation match the stored solution entry.
+## True if every letter of the placed piece matches its stored solution cell.
 func check_piece_vs_solution(grapheme: Grapheme, sol: Dictionary) -> bool:
 	if not grapheme.is_placed:
 		return false
-	var origin: Vector2i = sol["origin"]
-	return grapheme.rotation_index == sol["rotation"] and \
-		   grapheme.start_tile_row  == origin.x and \
-		   grapheme.start_tile_col  == origin.y
+	var solution_cells: Array = sol["cells"]
+	var solution_letters: Array = sol["letters"]
+	if grapheme.cells.size() != solution_cells.size():
+		return false
+	for i in range(grapheme.cells.size()):
+		var cell: Vector2i = grapheme.cells[i]
+		var solution_index := solution_cells.find(
+			Vector2i(grapheme.start_tile_row + cell.x, grapheme.start_tile_col + cell.y))
+		if solution_index < 0 or grapheme.letters[i] != solution_letters[solution_index]:
+			return false
+	return true
 
 # -- Word validation -------------------------------------------------------
 

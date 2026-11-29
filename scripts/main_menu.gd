@@ -4,11 +4,16 @@ extends Node2D
 
 @onready var _play_btn: Button = $UI/PlayButton
 @onready var _level_select: OptionButton = $UI/LevelSelect
+@onready var _difficulty_select: OptionButton = $UI/DifficultySelect
 @onready var _progress_label: Label = $UI/ProgressLabel
 
 func _ready() -> void:
 	_play_btn.pressed.connect(_start_game)
 	_level_select.item_selected.connect(_on_level_selected)
+	for index in Leveller.DIFFICULTY_NAMES.size():
+		_difficulty_select.add_item(Leveller.DIFFICULTY_NAMES[index], index)
+	_difficulty_select.select(Leveller.selected_difficulty)
+	_difficulty_select.item_selected.connect(_on_difficulty_selected)
 	_build_level_options()
 
 func _build_level_options() -> void:
@@ -32,6 +37,9 @@ func _build_level_options() -> void:
 
 func _on_level_selected(_index: int) -> void:
 	_update_menu_state()
+
+func _on_difficulty_selected(index: int) -> void:
+	Leveller.set_difficulty(_difficulty_select.get_item_id(index))
 
 func _update_menu_state() -> void:
 	_progress_label.text = "%d / %d LEVELS COMPLETE" % [

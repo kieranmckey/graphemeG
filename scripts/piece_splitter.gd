@@ -7,7 +7,8 @@
 class_name PieceSplitter
 
 static func split(shape_cells: Array, fill: Array, library: Array,
-		rng: RandomNumberGenerator, allowed_ids: Array) -> Array:
+		rng: RandomNumberGenerator, allowed_ids: Array,
+		difficulty: Constants.PieceDifficulty = Constants.PieceDifficulty.EASY) -> Array:
 
 	# Build set of all grid cells for fast membership test
 	var cell_set: Dictionary = {}
@@ -111,6 +112,85 @@ static func split(shape_cells: Array, fill: Array, library: Array,
 					covered[_key(row, col)] = true
 					break
 
+	return _apply_difficulty(result, shape_cells.size(), fill, library, allowed_ids, rng, difficulty)
+
+static func _apply_difficulty(placements: Array, tile_count: int, fill: Array, library: Array,
+		allowed_ids: Array, rng: RandomNumberGenerator,
+		difficulty: Constants.PieceDifficulty) -> Array:
+	if difficulty == Constants.PieceDifficulty.EASY:
+		return placements
+	if difficulty != Constants.PieceDifficulty.MEDIUM and difficulty != Constants.PieceDifficulty.HARD:
+		push_error("PieceSplitter: invalid difficulty %d" % difficulty)
+		return []
+
+	var dot: PieceShape = null
+	for shape in library:
+		if shape.id == "dot":
+			dot = shape
+			break
+	if dot == null or (not allowed_ids.is_empty() and not allowed_ids.has("dot")):
+		push_error("PieceSplitter: difficulty requires an allowed dot piece")
+		return []
+
+	if difficulty == Constants.PieceDifficulty.HARD:
+		var dots: Array = []
+		for placement in placements:
+			dots.append_array(_split_into_dots(placement, dot))
+		return dots
+
+	# Find the piece count nearest the midpoint, preserving each Easy piece's cells.
+	var choices := {0: []}
+	for placement in placements:
+		var options: Array = [[placement]]
+		if placement["cells"].size() > 1:
+			var cells: Array = []
+			for cell in placement["cells"]:
+				cells.append([cell.x, cell.y])
+			var small_ids := ["dot"]
+			if allowed_ids.is_empty() or allowed_ids.has("domino"):
+				small_ids.append("domino")
+			var small := split(cells, fill, library, rng, small_ids)
+			options.append(small)
+			while true:
+				var index := -1
+				for i in range(small.size()):
+					if small[i]["cells"].size() > 1:
+						index = i
+						break
+				if index < 0:
+					break
+				var next := small.duplicate()
+				var split_piece: Dictionary = next.pop_at(index)
+				next.append_array(_split_into_dots(split_piece, dot))
+				small = next
+				options.append(small)
+
+		var next_choices := {}
+		for count in choices:
+			for option in options:
+				var total: int = count + option.size()
+				if not next_choices.has(total):
+					var choice: Array = choices[count].duplicate()
+					choice.append_array(option)
+					next_choices[total] = choice
+		choices = next_choices
+
+	var target := (tile_count + placements.size()) / 2.0
+	var best := placements.size()
+	for count in choices:
+		if absf(count - target) < absf(best - target) or \
+				(absf(count - target) == absf(best - target) and count < best):
+			best = count
+	return choices[best]
+
+static func _split_into_dots(placement: Dictionary, dot: PieceShape) -> Array:
+	var result: Array = []
+	for i in range(placement["cells"].size()):
+		var cell: Vector2i = placement["cells"][i]
+		result.append({
+			"shape": dot, "rotation": 0, "origin": cell,
+			"cells": [cell], "letters": [placement["letters"][i]]
+		})
 	return result
 
 static func _key(row: int, col: int) -> int:

@@ -4,6 +4,7 @@ class_name LetterCell
 extends Node2D
 
 var _label: Label
+var _border: Line2D
 
 func setup(ch: String, tile_tex: Texture2D, font: Font, font_size: int) -> void:
 	var bg := Sprite2D.new()
@@ -21,14 +22,20 @@ func setup(ch: String, tile_tex: Texture2D, font: Font, font_size: int) -> void:
 	add_child(_label)
 
 func show_border(color: Color) -> void:
-	var hw := Constants.WORLD_TILE_SIZE * 0.5 - 2.0
-	var line := Line2D.new()
-	line.points = PackedVector2Array([Vector2(-hw, -hw), Vector2(hw, -hw),
-		Vector2(hw, hw), Vector2(-hw, hw)])
-	line.closed = true
-	line.width = 4.0
-	line.default_color = color
-	add_child(line)
+	if not _border:
+		var hw := Constants.WORLD_TILE_SIZE * 0.5 - 2.0
+		_border = Line2D.new()
+		_border.points = PackedVector2Array([Vector2(-hw, -hw), Vector2(hw, -hw),
+			Vector2(hw, hw), Vector2(-hw, hw)])
+		_border.closed = true
+		_border.width = 4.0
+		add_child(_border)
+	_border.default_color = color
+	_border.show()
+
+func hide_border() -> void:
+	if _border:
+		_border.hide()
 
 func _ready() -> void:
 	# Size and position the label after entering the tree; add offset to nudge baseline down.

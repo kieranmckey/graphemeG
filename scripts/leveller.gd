@@ -6,7 +6,9 @@ const PROGRESS_PATH: String = "user://progress.cfg"
 
 var level: int = Constants.START_LEVEL
 var highest_unlocked_level: int = Constants.START_LEVEL
-var selected_difficulty: String = "Any"
+const DIFFICULTY_NAMES := ["Easy", "Medium", "Hard"]
+
+var selected_difficulty: Constants.PieceDifficulty = Constants.PieceDifficulty.EASY
 
 var _word_set: Dictionary = {}
 var _level_configs: Array = []
@@ -119,6 +121,14 @@ func _load_progress() -> void:
 	else:
 		push_error("Leveller: saved completed_levels must be an Array")
 
+	var saved_difficulty = progress.get_value(
+		"progress", "difficulty", Constants.PieceDifficulty.EASY)
+	if saved_difficulty is int and saved_difficulty >= Constants.PieceDifficulty.EASY \
+			and saved_difficulty <= Constants.PieceDifficulty.HARD:
+		selected_difficulty = saved_difficulty
+	else:
+		push_error("Leveller: saved difficulty is invalid")
+
 	for completed_level in _completed_levels:
 		highest_unlocked_level = maxi(highest_unlocked_level,
 			mini(completed_level + 1, max_level))
@@ -127,6 +137,7 @@ func _save_progress() -> void:
 	var progress := ConfigFile.new()
 	progress.set_value("progress", "highest_unlocked_level", highest_unlocked_level)
 	progress.set_value("progress", "completed_levels", _completed_levels.keys())
+	progress.set_value("progress", "difficulty", selected_difficulty)
 	var error := progress.save(PROGRESS_PATH)
 	if error != OK:
 		push_error("Leveller: cannot save progress file (error %d)" % error)
@@ -179,11 +190,6 @@ func get_puzzle(shape_name: String) -> Dictionary:
 		push_error("Leveller: no puzzles for shape '%s'" % shape_name)
 		return {}
 	var puzzles: Array = _puzzle_bank[shape_name]
-	if selected_difficulty != "Any":
-		var matching := puzzles.filter(
-			func(p): return p.get("difficulty", "") == selected_difficulty)
-		if not matching.is_empty():
-			puzzles = matching
 	if puzzles.is_empty():
 		return {}
 	var used: Array = _used_puzzles.get(shape_name, [])
@@ -197,8 +203,12 @@ func get_puzzle(shape_name: String) -> Dictionary:
 	_used_puzzles[shape_name] = used
 	return pick
 
-func set_difficulty(value: String) -> void:
+func set_difficulty(value: Constants.PieceDifficulty) -> void:
+	if value < Constants.PieceDifficulty.EASY or value > Constants.PieceDifficulty.HARD:
+		push_error("Leveller: invalid difficulty %d" % value)
+		return
 	selected_difficulty = value
+	_save_progress()
 
 func is_word_valid(word: String) -> bool:
 	return _word_set.has(word)

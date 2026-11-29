@@ -47,6 +47,12 @@ enum GraphemeState {
 	DISABLED
 }
 
+enum PieceDifficulty {
+	EASY,
+	MEDIUM,
+	HARD
+}
+
 enum TileType {
 	DEFAULT = 0,
 	HORIZONTAL,

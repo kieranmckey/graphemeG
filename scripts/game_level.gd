@@ -44,8 +44,6 @@ func _start_level() -> void:
 		Constants.BORDER_SIZE + Constants.WORLD_TILE_SIZE * 0.5)
 
 	_grid.build(shape_data, origin)
-	_hud.set_info("Level %d: %s\n%s" % [
-		Leveller.level + 1, shape_name, puzzle.get("difficulty", "Any")])
 
 	_hud.next_level_pressed.connect(_go_to_next_level)
 	_hud.redo_level_pressed.connect(_redo_level)
@@ -60,7 +58,10 @@ func _start_level() -> void:
 	_model_solution = PieceSplitter.split(
 		shape_data.get("cells", []),
 		puzzle.get("fill", []),
-		library, rng, allowed)
+		library, rng, allowed, Leveller.selected_difficulty)
+	_hud.set_info("Level %d: %s\n%s - %d pieces / %d tiles" % [
+		Leveller.level + 1, shape_name, Leveller.DIFFICULTY_NAMES[Leveller.selected_difficulty],
+		_model_solution.size(), shape_data.get("cells", []).size()])
 
 	# Instantiate piece nodes (setup before add_child so _ready builds visuals)
 	var piece_scene := load("res://scenes/components/grapheme.tscn") as PackedScene
@@ -142,6 +143,7 @@ func _tap_piece(g: Grapheme) -> void:
 
 	if was_placed:
 		_grid.remove_from_grid(g)
+		g.set_correctly_placed(false)
 
 	g.tap_rotate()
 
@@ -195,6 +197,7 @@ func _begin_drag(g: Grapheme, pos: Vector2) -> void:
 		add_child(g)
 	if g.is_placed:
 		_grid.remove_from_grid(g)
+		g.set_correctly_placed(false)
 	else:
 		_piece_tray.detach_piece(g)
 	# Position piece so the grabbed cell sits under the finger.
@@ -233,18 +236,19 @@ func _return_to_tray(g: Grapheme) -> void:
 
 # -- Solution check --------------------------------------------------------
 
-## Immediately mark tiles VALIDATED when the piece matches the model solution.
+## Mark a piece green while it matches the model solution.
 func _check_piece_vs_solution(g: Grapheme) -> void:
 	if not _piece_to_solution.has(g):
 		return
 	var sol: Dictionary = _piece_to_solution[g]
-	if _grid.check_piece_vs_solution(g, sol):
+	var correct := _grid.check_piece_vs_solution(g, sol)
+	g.set_correctly_placed(correct)
+	if correct:
 		for off in g.cells:
 			var t: Tile = _grid.get_tile(g.start_tile_row + (off as Vector2i).x,
 										 g.start_tile_col + (off as Vector2i).y)
 			if t:
 				t.set_state(Constants.TileState.VALIDATED)
-		g.lock()
 
 # -- Grid signal -----------------------------------------------------------
 

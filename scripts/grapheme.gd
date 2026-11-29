@@ -14,6 +14,7 @@ var pivot_letter_index: int = 0
 var is_placed: bool = false
 var is_selectable: bool = true
 var is_locked: bool = false
+var is_correctly_placed: bool = false
 var is_selected: bool = false
 var grapheme_state: Constants.GraphemeState = Constants.GraphemeState.IDLE
 var pre_move_position: Vector2 = Vector2.ZERO
@@ -57,19 +58,26 @@ func _build_visuals() -> void:
 									 off.x * Constants.WORLD_TILE_SIZE)
 		cell_node.setup(letters[i].to_upper(), tile_tex, font, Constants.GRAPHEME_TILE_FONT_SIZE)
 		_letters_root.add_child(cell_node)
-		if is_locked:
+		if is_correctly_placed:
 			cell_node.show_border(Color(0.2, 0.9, 0.3))
 
-## Correctly placed piece: green border, no further interaction.
+func set_correctly_placed(correct: bool) -> void:
+	is_correctly_placed = correct
+	for cell_node in _letters_root.get_children():
+		if cell_node is LetterCell:
+			if correct:
+				(cell_node as LetterCell).show_border(Color(0.2, 0.9, 0.3))
+			else:
+				(cell_node as LetterCell).hide_border()
+
+## Lock pieces once the puzzle is complete.
 func lock() -> void:
 	if is_locked:
 		return
 	is_locked = true
 	is_selectable = false
 	grapheme_state = Constants.GraphemeState.DISABLED
-	for cell_node in _letters_root.get_children():
-		if cell_node is LetterCell:
-			(cell_node as LetterCell).show_border(Color(0.2, 0.9, 0.3))
+	set_correctly_placed(true)
 
 # -- Rotation --------------------------------------------------------------
 
@@ -129,5 +137,6 @@ func set_selected(selected: bool) -> void:
 		grapheme_state = Constants.GraphemeState.SELECTED
 		z_index = Constants.WorldLayer.PANELS
 	else:
-		grapheme_state = Constants.GraphemeState.IDLE
-		z_index = Constants.WorldLayer.GRAPHEME
+		grapheme_state = Constants.GraphemeState.DISABLED if is_locked else \
+			(Constants.GraphemeState.PLACED if is_placed else Constants.GraphemeState.IDLE)
+		z_index = Constants.WorldLayer.GRID + 1 if is_placed else Constants.WorldLayer.GRAPHEME

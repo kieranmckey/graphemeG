@@ -25,3 +25,12 @@ are selected. Easy uses the level's larger allowed pieces, Medium splits pieces
 into smaller allowed pieces to get as close as possible to halfway between
 Easy's piece count and the board's tile count, and Hard uses one piece per tile.
 The game shows the resulting piece and tile counts.
+
+The timer shows elapsed time from the start of each level until completion.
+The moves counter increases for each successful drop onto the grid, including
+repositioning a piece; rotations and unsuccessful drops do not count.
+
+Enter a player name on the main menu. Completed puzzles are saved to a local
+top 10 for each level and difficulty, ranked by fewest moves and then fastest
+time. Results stay on the device; browser storage must be enabled for Web
+results to persist.

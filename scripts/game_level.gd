@@ -9,6 +9,10 @@ var _model_solution: Array = []           # Array of placement dicts from PieceS
 var _piece_to_solution: Dictionary = {}   # Grapheme -> solution dict
 var _piece_tray: PieceTray = null
 var _level_over: bool = false
+var _moves: int = 0
+var _start_ticks_msec: int = -1
+var _elapsed_msec: int = 0
+var _displayed_seconds: int = -1
 
 var _touched_piece: Grapheme = null       # piece under current touch (before tap vs drag)
 var _selected_piece: Grapheme = null      # piece being actively dragged
@@ -29,6 +33,17 @@ var _is_tray_swiping: bool = false
 func _ready() -> void:
 	_start_level()
 
+func _process(_delta: float) -> void:
+	if not _level_over and _start_ticks_msec >= 0:
+		_update_elapsed_time(Time.get_ticks_msec())
+
+func _update_elapsed_time(now_msec: int) -> void:
+	_elapsed_msec = maxi(0, now_msec - _start_ticks_msec)
+	var seconds := int(_elapsed_msec / 1000)
+	if seconds != _displayed_seconds:
+		_displayed_seconds = seconds
+		_hud.set_progress(seconds, _moves)
+
 func _start_level() -> void:
 	var cfg: Dictionary      = Leveller.get_level_config()
 	var shape_name: String = cfg.get("grid_shape", "")
@@ -44,6 +59,7 @@ func _start_level() -> void:
 		Constants.BORDER_SIZE + Constants.WORLD_TILE_SIZE * 0.5)
 
 	_grid.build(shape_data, origin)
+	_hud.set_storage_notice(Leveller.leaderboard_notice)
 
 	_hud.next_level_pressed.connect(_go_to_next_level)
 	_hud.redo_level_pressed.connect(_redo_level)
@@ -83,6 +99,8 @@ func _start_level() -> void:
 	_piece_tray.initialize(Vector2(0.0, tray_y), vp.x)
 	pieces.shuffle()
 	_piece_tray.load_pieces(pieces)
+	_start_ticks_msec = Time.get_ticks_msec()
+	_update_elapsed_time(_start_ticks_msec)
 
 # -- Input -----------------------------------------------------------------
 
@@ -215,6 +233,8 @@ func _end_drag() -> void:
 	if _grid.is_point_in_grid(g.global_position, g):
 		placed = _grid.snap_to_tile(g)
 		if placed:
+			_moves += 1
+			_hud.set_progress(int(_elapsed_msec / 1000), _moves)
 			_piece_tray.mark_placed(g)
 			_check_piece_vs_solution(g)
 			if _grid.all_pieces_placed():
@@ -253,12 +273,24 @@ func _check_piece_vs_solution(g: Grapheme) -> void:
 # -- Grid signal -----------------------------------------------------------
 
 func _on_words_validated(all_valid: bool, _invalid_cells: Array) -> void:
+	if _level_over:
+		return
+	if all_valid:
+		_update_elapsed_time(Time.get_ticks_msec())
 	_level_over = all_valid
+	var leaderboard_status := ""
 	if all_valid:
 		Leveller.complete_level(Leveller.level)
+		var error: Error = Leveller.leaderboard.record_result(
+			Leveller.level, Leveller.selected_difficulty, _moves, _elapsed_msec)
+		if error != OK:
+			leaderboard_status = "Could not save leaderboard result (error %d)." % error
+		elif not OS.is_userfs_persistent():
+			leaderboard_status = "Local storage is unavailable; result may not persist."
 		for g in _piece_to_solution:
 			g.lock()
-	_hud.show_level_end(all_valid, Leveller.level == Leveller.get_level_count() - 1)
+	_hud.show_level_end(all_valid, Leveller.level == Leveller.get_level_count() - 1,
+		leaderboard_status)
 
 # -- Navigation ------------------------------------------------------------
 

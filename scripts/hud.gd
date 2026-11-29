@@ -12,6 +12,9 @@ signal quit_pressed()
 @onready var _next_btn:  Button  = $LevelEndPanel/NextButton
 @onready var _redo_btn:  Button  = $LevelEndPanel/RedoButton
 @onready var _quit_btn:  Button  = $LevelEndPanel/QuitButton
+@onready var _progress_label: Label = $ProgressLabel
+@onready var _storage_notice: Label = $StorageNotice
+@onready var _leaderboard_status: Label = $LevelEndPanel/LeaderboardStatus
 
 var _info_label: Label = null
 
@@ -58,8 +61,16 @@ func set_info(text: String) -> void:
 		add_child(_info_label)
 	_info_label.text = text
 
-func show_level_end(won: bool, final_level: bool = false) -> void:
+func set_progress(elapsed_seconds: int, moves: int) -> void:
+	_progress_label.text = "TIME %02d:%02d   MOVES %d" % [
+		elapsed_seconds / 60, elapsed_seconds % 60, moves]
+
+func set_storage_notice(message: String) -> void:
+	_storage_notice.text = message
+
+func show_level_end(won: bool, final_level: bool = false, status: String = "") -> void:
 	_end_panel.visible = true
+	_leaderboard_status.text = status
 	_next_btn.visible  = won
 	_redo_btn.visible  = not won
 	_next_btn.text = "BACK TO MENU" if final_level else "NEXT LEVEL"

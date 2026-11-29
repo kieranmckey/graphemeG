@@ -55,13 +55,13 @@ horizontal_alignment = 1
 [node name="PlayButton" type="Button" parent="UI" unique_id=2085391181]
 layout_mode = 1
 offset_left = 390.0
-offset_top = 820.0
+offset_top = 960.0
 offset_right = 666.0
-offset_bottom = 900.0
+offset_bottom = 1040.0
 theme_override_font_sizes/font_size = 52
 text = "CONTINUE"
 
-[node name="DifficultyLabel" type="Label" parent="UI"]
+[node name="DifficultyLabel" type="Label" parent="UI" unique_id=905870095]
 layout_mode = 1
 offset_left = 260.0
 offset_top = 610.0
@@ -71,10 +71,59 @@ theme_override_font_sizes/font_size = 30
 text = "SELECT DIFFICULTY"
 horizontal_alignment = 1
 
-[node name="DifficultySelect" type="OptionButton" parent="UI"]
+[node name="DifficultySelect" type="OptionButton" parent="UI" unique_id=1231866383]
 layout_mode = 1
 offset_left = 280.0
 offset_top = 670.0
 offset_right = 800.0
 offset_bottom = 734.0
 theme_override_font_sizes/font_size = 26
+
+[node name="PlayerLabel" type="Label" parent="UI" unique_id=144331795]
+layout_mode = 0
+offset_left = 260.0
+offset_top = 770.0
+offset_right = 820.0
+offset_bottom = 818.0
+theme_override_font_sizes/font_size = 30
+text = "PLAYER NAME"
+horizontal_alignment = 1
+
+[node name="PlayerName" type="LineEdit" parent="UI" unique_id=1945986584]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 830.0
+offset_right = 800.0
+offset_bottom = 894.0
+theme_override_font_sizes/font_size = 26
+placeholder_text = "Enter your name"
+alignment = 1
+max_length = 16
+
+[node name="LeaderboardLabel" type="Label" parent="UI" unique_id=1793580838]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 1090.0
+offset_right = 900.0
+offset_bottom = 1140.0
+theme_override_font_sizes/font_size = 30
+text = "LOCAL TOP 10"
+horizontal_alignment = 1
+
+[node name="LeaderboardList" type="ItemList" parent="UI" unique_id=2076209388]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 1150.0
+offset_right = 900.0
+offset_bottom = 1690.0
+theme_override_font_sizes/font_size = 26
+
+[node name="LeaderboardStatus" type="Label" parent="UI" unique_id=1158853423]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 1710.0
+offset_right = 980.0
+offset_bottom = 1790.0
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 2

@@ -3,12 +3,15 @@
 extends Node
 
 const PROGRESS_PATH: String = "user://progress.cfg"
+const LocalLeaderboard = preload("res://scripts/local_leaderboard.gd")
 
 var level: int = Constants.START_LEVEL
 var highest_unlocked_level: int = Constants.START_LEVEL
 const DIFFICULTY_NAMES := ["Easy", "Medium", "Hard"]
 
 var selected_difficulty: Constants.PieceDifficulty = Constants.PieceDifficulty.EASY
+var leaderboard = LocalLeaderboard.new()
+var leaderboard_notice: String = ""
 
 var _word_set: Dictionary = {}
 var _level_configs: Array = []

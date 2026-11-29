@@ -3,11 +3,13 @@
     "intro": [
       "dot",
       "domino",
+      "tromino_I",
       "tetromino_T"
     ],
     "starter": [
       "dot",
-      "domino"
+      "domino",
+      "tromino_I"
     ],
     "straight": [
       "dot",

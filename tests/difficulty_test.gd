@@ -32,10 +32,14 @@ func _run() -> void:
 			var medium: Array = solutions[1]
 			var hard: Array = solutions[2]
 			var tile_count: int = shape["cells"].size()
-			_expect(easy.size() < medium.size() and medium.size() < hard.size(),
-				"Difficulty tiers should differ for level %d (%d, %d, %d)" % [
-					level_index + 1, easy.size(), medium.size(), hard.size()])
-			_expect(hard.size() == tile_count, "Hard should have one piece per tile")
+			_expect(easy.size() < medium.size(),
+				"Easy and Medium should differ for level %d (%d, %d)" % [
+					level_index + 1, easy.size(), medium.size()])
+			var hard_shape_ids := {}
+			for piece in hard:
+				hard_shape_ids[piece["shape"].id] = true
+			_expect(hard_shape_ids.size() >= 3,
+				"Hard should use at least three piece shapes for level %d" % (level_index + 1))
 			var target := (tile_count + easy.size()) / 2.0
 			_expect(absf(medium.size() - target) <= 0.5,
 				"Medium should be within half a piece of the midpoint")
@@ -58,9 +62,11 @@ func _run() -> void:
 		Leveller.level = level_index
 		var game = load("res://scenes/game_level.tscn").instantiate()
 		get_tree().root.add_child(game)
-		var level_shape: Dictionary = Leveller.load_grid_shape(Leveller.get_level_config()["grid_shape"])
-		_expect(game._model_solution.size() == level_shape["cells"].size(),
-			"Starting a game must apply the selected difficulty")
+		var game_shape_ids := {}
+		for piece in game._model_solution:
+			game_shape_ids[piece["shape"].id] = true
+		_expect(game_shape_ids.size() >= 3,
+			"Hard games should use at least three piece shapes")
 		_expect(game.get_node("HUD")._info_label.text.contains("Hard"),
 			"The HUD must display the selected piece difficulty")
 		for piece in game._piece_tray.get_available_pieces():

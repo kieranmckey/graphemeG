@@ -112,9 +112,9 @@ static func split(shape_cells: Array, fill: Array, library: Array,
 					covered[_key(row, col)] = true
 					break
 
-	return _apply_difficulty(result, shape_cells.size(), fill, library, allowed_ids, rng, difficulty)
+	return _apply_difficulty(result, shape_cells, fill, library, allowed_ids, rng, difficulty)
 
-static func _apply_difficulty(placements: Array, tile_count: int, fill: Array, library: Array,
+static func _apply_difficulty(placements: Array, shape_cells: Array, fill: Array, library: Array,
 		allowed_ids: Array, rng: RandomNumberGenerator,
 		difficulty: Constants.PieceDifficulty) -> Array:
 	if difficulty == Constants.PieceDifficulty.EASY:
@@ -133,12 +133,10 @@ static func _apply_difficulty(placements: Array, tile_count: int, fill: Array, l
 		return []
 
 	if difficulty == Constants.PieceDifficulty.HARD:
-		var dots: Array = []
-		for placement in placements:
-			dots.append_array(_split_into_dots(placement, dot))
-		return dots
+		return _build_hard_pieces(shape_cells, fill, library, allowed_ids, rng, dot)
 
 	# Find the piece count nearest the midpoint, preserving each Easy piece's cells.
+	var tile_count: int = shape_cells.size()
 	var choices := {0: []}
 	for placement in placements:
 		var options: Array = [[placement]]
@@ -191,6 +189,132 @@ static func _split_into_dots(placement: Dictionary, dot: PieceShape) -> Array:
 			"shape": dot, "rotation": 0, "origin": cell,
 			"cells": [cell], "letters": [placement["letters"][i]]
 		})
+	return result
+
+static func _build_hard_pieces(shape_cells: Array, fill: Array, library: Array,
+		allowed_ids: Array, rng: RandomNumberGenerator, dot: PieceShape) -> Array:
+	var cells: Array[Vector2i] = []
+	var cell_indices: Dictionary = {}
+	for i in range(shape_cells.size()):
+		var cell := Vector2i(shape_cells[i][0], shape_cells[i][1])
+		cells.append(cell)
+		cell_indices[_key(cell.x, cell.y)] = i
+
+	var non_dot_shapes: Array = []
+	for shape in library:
+		if shape.id != "dot" and \
+				(allowed_ids.is_empty() or allowed_ids.has(shape.id)):
+			non_dot_shapes.append(shape)
+
+	var placements_by_shape: Array = []
+	for piece_shape in non_dot_shapes:
+		var shape_placements: Array = []
+		var seen_placements: Dictionary = {}
+		for rotation in range(piece_shape.rotation_count()):
+			var offsets: Array = piece_shape.get_cells(rotation)
+			for anchor in offsets:
+				for target in cells:
+					var origin: Vector2i = target - (anchor as Vector2i)
+					var placement_cells: Array[Vector2i] = []
+					var placement_mask := 0
+					var fits := true
+					for offset in offsets:
+						var absolute_cell: Vector2i = origin + (offset as Vector2i)
+						var cell_key := _key(absolute_cell.x, absolute_cell.y)
+						if not cell_indices.has(cell_key):
+							fits = false
+							break
+						placement_cells.append(absolute_cell)
+						placement_mask |= 1 << int(cell_indices[cell_key])
+					if not fits:
+						continue
+
+					var placement_key := "%d:%d:%d" % [rotation, origin.x, origin.y]
+					if seen_placements.has(placement_key):
+						continue
+					seen_placements[placement_key] = true
+					shape_placements.append({
+						"shape": piece_shape,
+						"rotation": rotation,
+						"origin": origin,
+						"cells": placement_cells,
+						"mask": placement_mask
+					})
+		placements_by_shape.append(shape_placements)
+
+	var shape_pairs: Array = []
+	for i in range(non_dot_shapes.size()):
+		if placements_by_shape[i].is_empty():
+			continue
+		for j in range(i + 1, non_dot_shapes.size()):
+			if placements_by_shape[j].is_empty():
+				continue
+			var area: int = non_dot_shapes[i].get_cells(0).size() + \
+					non_dot_shapes[j].get_cells(0).size()
+			if area < cells.size():
+				shape_pairs.append({
+					"area": area,
+					"left_index": i,
+					"right_index": j
+				})
+	shape_pairs.sort_custom(func(a, b): return a["area"] < b["area"])
+
+	var best_area := 2147483647
+	var compatible_pairs: Array = []
+	for pair in shape_pairs:
+		if pair["area"] > best_area:
+			break
+		for left in placements_by_shape[pair["left_index"]]:
+			for right in placements_by_shape[pair["right_index"]]:
+				if (left["mask"] & right["mask"]) != 0:
+					continue
+				if pair["area"] < best_area:
+					best_area = pair["area"]
+					compatible_pairs.clear()
+				compatible_pairs.append([left, right])
+
+	if compatible_pairs.is_empty():
+		push_error("PieceSplitter: no disjoint allowed shape pair leaves room for dot pieces")
+		return []
+
+	var selected_pair: Array = compatible_pairs[rng.randi_range(0, compatible_pairs.size() - 1)]
+	var remaining_cells: Dictionary = {}
+	for cell in cells:
+		remaining_cells[_key(cell.x, cell.y)] = true
+
+	var result: Array = []
+	for placement in selected_pair:
+		var letters: Array[String] = []
+		for cell in placement["cells"]:
+			letters.append(_letter(fill, cell.x, cell.y))
+		result.append({
+			"shape": placement["shape"],
+			"rotation": placement["rotation"],
+			"origin": placement["origin"],
+			"cells": placement["cells"],
+			"letters": letters
+		})
+		for cell in placement["cells"]:
+			remaining_cells.erase(_key(cell.x, cell.y))
+
+	for cell in cells:
+		var cell_key := _key(cell.x, cell.y)
+		if not remaining_cells.has(cell_key):
+			continue
+		result.append({
+			"shape": dot,
+			"rotation": 0,
+			"origin": cell,
+			"cells": [cell],
+			"letters": [_letter(fill, cell.x, cell.y)]
+		})
+
+	var shape_ids: Dictionary = {}
+	for placement in result:
+		shape_ids[placement["shape"].id] = true
+	if shape_ids.size() < 3:
+		push_error("PieceSplitter: hard difficulty needs at least three distinct piece shapes")
+		return []
 	return result
 
 static func _key(row: int, col: int) -> int:

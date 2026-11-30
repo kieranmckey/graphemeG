@@ -71,13 +71,13 @@ func set_correctly_placed(correct: bool) -> void:
 				(cell_node as LetterCell).hide_border()
 
 ## Lock pieces once the puzzle is complete.
-func lock() -> void:
+func lock(show_correct_indicator: bool = true) -> void:
 	if is_locked:
 		return
 	is_locked = true
 	is_selectable = false
 	grapheme_state = Constants.GraphemeState.DISABLED
-	set_correctly_placed(true)
+	set_correctly_placed(show_correct_indicator)
 
 # -- Rotation --------------------------------------------------------------
 

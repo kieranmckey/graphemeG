@@ -50,6 +50,18 @@ func _run() -> void:
 	var selector: OptionButton = menu.get_node("UI/DifficultySelect")
 	_expect(selector.item_count == 3 and selector.selected == Constants.PieceDifficulty.EASY,
 		"Menu should display the selected difficulty")
+	var helper_button: CheckButton = menu.get_node("UI/GreenPlacementHelper")
+	var original_helper_setting: bool = Leveller.green_placement_helper_enabled
+	var changed_helper_setting: bool = not original_helper_setting
+	_expect(helper_button.button_pressed == original_helper_setting,
+		"Menu should display the saved green placement helper setting")
+	helper_button.toggled.emit(changed_helper_setting)
+	_expect(Leveller.green_placement_helper_enabled == changed_helper_setting,
+		"Changing the menu toggle should update the green placement helper setting")
+	Leveller._load_progress()
+	_expect(Leveller.green_placement_helper_enabled == changed_helper_setting,
+		"The green placement helper setting should survive a progress reload")
+	Leveller.set_green_placement_helper_enabled(original_helper_setting)
 	selector.select(Constants.PieceDifficulty.HARD)
 	selector.item_selected.emit(Constants.PieceDifficulty.HARD)
 	_expect(Leveller.selected_difficulty == Constants.PieceDifficulty.HARD,

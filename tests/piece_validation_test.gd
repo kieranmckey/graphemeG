@@ -11,6 +11,7 @@ func _expect(condition: bool, message: String) -> void:
 		_failures += 1
 
 func _run() -> void:
+	Leveller.green_placement_helper_enabled = true
 	var game = load("res://scenes/game_level.tscn").instantiate()
 	get_tree().root.add_child(game)
 	var grid: Grid = game.get_node("Grid")
@@ -78,12 +79,22 @@ func _run() -> void:
 	_expect(grid.check_piece_vs_solution(pair, pair_solution),
 		"Equivalent rotations with matching cells and letters should be correct")
 	game._piece_to_solution[pair] = pair_solution
+	Leveller.green_placement_helper_enabled = false
+	game._check_piece_vs_solution(pair)
+	_expect(not pair.is_correctly_placed,
+		"A correct piece should not show the green hint when the helper is disabled")
+	_expect(grid.get_tile(0, 0).tile_state == Constants.TileState.FILLED,
+		"A correct piece should not highlight its tiles when the helper is disabled")
+	Leveller.green_placement_helper_enabled = true
 	game._check_piece_vs_solution(pair)
 	game._tap_piece(pair)
 	_expect(not pair.is_correctly_placed and not pair.is_locked,
 		"Rotating a correct piece away from its solution should clear green")
 
-	pair.lock()
+	pair.set_correctly_placed(true)
+	pair.lock(false)
+	_expect(not pair.is_correctly_placed,
+		"Locking a piece should not show green when the helper is disabled")
 	pair.set_selected(false)
 	_expect(pair.grapheme_state == Constants.GraphemeState.DISABLED and not pair.is_selectable,
 		"Finishing a drag after puzzle completion must leave the piece locked")

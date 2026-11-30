@@ -9,6 +9,7 @@ var highest_unlocked_level: int = Constants.START_LEVEL
 const DIFFICULTY_NAMES := ["Easy", "Medium", "Hard"]
 
 var selected_difficulty: Constants.PieceDifficulty = Constants.PieceDifficulty.EASY
+var green_placement_helper_enabled: bool = true
 
 var _word_set: Dictionary = {}
 var _level_configs: Array = []
@@ -129,6 +130,13 @@ func _load_progress() -> void:
 	else:
 		push_error("Leveller: saved difficulty is invalid")
 
+	var saved_green_placement_helper = progress.get_value(
+		"progress", "green_placement_helper_enabled", true)
+	if saved_green_placement_helper is bool:
+		green_placement_helper_enabled = saved_green_placement_helper
+	else:
+		push_error("Leveller: saved green_placement_helper_enabled must be a Boolean")
+
 	for completed_level in _completed_levels:
 		highest_unlocked_level = maxi(highest_unlocked_level,
 			mini(completed_level + 1, max_level))
@@ -138,6 +146,8 @@ func _save_progress() -> void:
 	progress.set_value("progress", "highest_unlocked_level", highest_unlocked_level)
 	progress.set_value("progress", "completed_levels", _completed_levels.keys())
 	progress.set_value("progress", "difficulty", selected_difficulty)
+	progress.set_value("progress", "green_placement_helper_enabled",
+		green_placement_helper_enabled)
 	var error := progress.save(PROGRESS_PATH)
 	if error != OK:
 		push_error("Leveller: cannot save progress file (error %d)" % error)
@@ -208,6 +218,10 @@ func set_difficulty(value: Constants.PieceDifficulty) -> void:
 		push_error("Leveller: invalid difficulty %d" % value)
 		return
 	selected_difficulty = value
+	_save_progress()
+
+func set_green_placement_helper_enabled(enabled: bool) -> void:
+	green_placement_helper_enabled = enabled
 	_save_progress()
 
 func is_word_valid(word: String) -> bool:

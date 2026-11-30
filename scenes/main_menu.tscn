@@ -78,3 +78,12 @@ offset_top = 670.0
 offset_right = 800.0
 offset_bottom = 734.0
 theme_override_font_sizes/font_size = 26
+
+[node name="GreenPlacementHelper" type="CheckButton" parent="UI"]
+layout_mode = 1
+offset_left = 280.0
+offset_top = 750.0
+offset_right = 800.0
+offset_bottom = 806.0
+theme_override_font_sizes/font_size = 24
+text = "GREEN PLACEMENT HELPER"

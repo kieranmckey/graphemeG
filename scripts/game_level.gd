@@ -242,8 +242,9 @@ func _check_piece_vs_solution(g: Grapheme) -> void:
 		return
 	var sol: Dictionary = _piece_to_solution[g]
 	var correct := _grid.check_piece_vs_solution(g, sol)
-	g.set_correctly_placed(correct)
-	if correct:
+	var show_helper := Leveller.green_placement_helper_enabled
+	g.set_correctly_placed(correct and show_helper)
+	if correct and show_helper:
 		for off in g.cells:
 			var t: Tile = _grid.get_tile(g.start_tile_row + (off as Vector2i).x,
 										 g.start_tile_col + (off as Vector2i).y)
@@ -257,7 +258,7 @@ func _on_words_validated(all_valid: bool, _invalid_cells: Array) -> void:
 	if all_valid:
 		Leveller.complete_level(Leveller.level)
 		for g in _piece_to_solution:
-			g.lock()
+			g.lock(Leveller.green_placement_helper_enabled)
 	_hud.show_level_end(all_valid, Leveller.level == Leveller.get_level_count() - 1)
 
 # -- Navigation ------------------------------------------------------------
